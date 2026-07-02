@@ -174,6 +174,9 @@ document.addEventListener("DOMContentLoaded", function () {
         image: {
             toolbar: ['toggleImageCaption', 'imageTextAlternative', '|', 'imageStyle:inline', 'imageStyle:wrapText', 'imageStyle:breakText']
         },
+        table: {
+            contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+        },
         toolbar: {
 		    items: [
                 'insertImage','sourceEditing','undo','redo','|',
