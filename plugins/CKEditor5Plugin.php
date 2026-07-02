@@ -259,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 ]
             },
-            shouldNotGroupWhenFull: false
+            shouldNotGroupWhenFull: true
         },
         })
         .then(editor => {
