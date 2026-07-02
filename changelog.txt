@@ -6,4 +6,5 @@ version 1.0.1+20260702
     Fix: js error on console
     Remove redundant CKEditor5 settings
     Rename elfinder_path into ckeditor5_elfinder_path
+    Add table toolbar
 
