@@ -2,7 +2,7 @@
 ob_clean();
 header("Access-Control-Allow-Origin: *");
 
-$pluginRoot = getConfig('elFinder_path');
+$pluginRoot = getConfig('ckeditor5_elfinder_path');
 
 $file = $_GET['file'] ?? null;
 

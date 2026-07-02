@@ -4,3 +4,6 @@ version 1.0.0+20250209
 version 1.0.1+20260702
     Do not group tools
     Fix: js error on console
+    Remove redundant CKEditor5 settings
+    Rename elfinder_path into ckeditor5_elfinder_path
+

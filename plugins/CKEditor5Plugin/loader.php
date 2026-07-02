@@ -1,6 +1,6 @@
 <?php
 ob_clean();
-$elPath = rtrim(getConfig('elfinder_path'), '/') . '/';
+$elPath = rtrim(getConfig('ckeditor5_elfinder_path'), '/') . '/';
 parse_str(parse_url($_GET['page'], PHP_URL_QUERY), $queryParams);
 $file = $queryParams['file'] ?? null;
 $mime = $queryParams['mime'] ?? null;

@@ -14,6 +14,7 @@ class CKEditor5Plugin extends phplistPlugin
     public $description = 'Provides the CKEditor5 for editing messages and templates.';
     public $documentationUrl = 'https://resources.phplist.com/plugin/ckeditor5';
     public $enabled = 1;
+    private $pluginPath;
 
     public function __construct()
     {
@@ -21,79 +22,55 @@ class CKEditor5Plugin extends phplistPlugin
         $this->version = (is_file($f = $this->coderoot . self::VERSION_FILE))
             ? file_get_contents($f)
             : '';
-        $pluginPath = substr(PLUGIN_ROOTDIR, 0, 1) == '/' ? PLUGIN_ROOTDIR : $GLOBALS['pageroot'] . '/admin/' . PLUGIN_ROOTDIR;
-        $elPath = $pluginPath . self::CODE_DIR . 'elFinder';
-        $ckeditorJsPath = $pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5.umd.js';
-        $ckeditorCssPath = $pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5-editor.css';
-        $ckeditorContentCssPath = $pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5-content.css';
+        $this->pluginPath = substr(PLUGIN_ROOTDIR, 0, 1) == '/' ? PLUGIN_ROOTDIR : $GLOBALS['pageroot'] . '/admin/' . PLUGIN_ROOTDIR;
+        $elPath = $this->pluginPath . self::CODE_DIR . 'elFinder';
 
         $this->settings = array(
-            'ckeditor5_js_url' => array(
-                'value' => $ckeditorJsPath,
-                'description' => 'URL of ckeditor.js',
-                'type' => 'text',
-                'allowempty' => 0,
-                'category' => 'CKEditor',
-            ),
-            'ckeditor5_css_url' => array(
-                'value' => $ckeditorCssPath,
-                'description' => 'URL of ckeditor.css',
-                'type' => 'text',
-                'allowempty' => 0,
-                'category' => 'CKEditor',
-            ),
-            'ckeditor5_content_css_url' => array(
-                'value' => $ckeditorContentCssPath,
-                'description' => 'URL of ckeditor.css',
-                'type' => 'text',
-                'allowempty' => 0,
-                'category' => 'CKEditor',
-            ),
             'ckeditor5_license_key' => array(
                 'value' => 'GPL',
                 'description' => 'Licence key from ckeditor.js',
                 'type' => 'text',
                 'allowempty' => 0,
-                'category' => 'CKEditor',
+                'category' => 'CKEditor5',
             ),
             'ckeditor5_width' => [
                 'value' => 600,
-                'description' => 'Width in px of CKeditor Area',
+                'description' => 'Width in px of elFinder Area',
                 'type' => 'integer',
                 'allowempty' => 0,
                 'min' => 100,
                 'max' => 800,
-                'category' => 'CKEditor',
+                'category' => 'CKEditor5',
             ],
             'ckeditor5_height' => [
                 'value' => 600,
-                'description' => 'Height in px of CKeditor Area',
+                'description' => 'Min height in px of CKeditor Area',
                 'type' => 'integer',
                 'allowempty' => 0,
                 'min' => 100,
                 'max' => 800,
-                'category' => 'CKEditor',
+                'category' => 'CKEditor5',
             ],
-            'elfinder_path' => array(
+            'ckeditor5_elfinder_path' => array(
                 'value' => $elPath,
                 'description' => 'path to elFinder',
                 'type' => 'text',
                 'allowempty' => 0,
-                'category' => 'TinyMCE',
+                'category' => 'CKEditor5',
             ),
             'elfinder_image_directory' => array(
                 'value' => getConfig('kcfinder_image_directory') ?? 'image',
                 'description' => 'Name of the image subdirectory of the file upload directory',
                 'type' => 'text',
                 'allowempty' => 0,
-                'category' => 'CKEditor',
+                'category' => 'CKEditor5',
             ),
             'elfinder_files_directory' => array(
                 'value' => getConfig('kcfinder_files_directory') ?? 'files',
                 'description' => 'Name of the files subdirectory of the file upload directory',
                 'type' => 'text',
                 'allowempty' => 0,
-                'category' => 'CKEditor',
+                'category' => 'CKEditor5',
             ),
         );
 
@@ -106,9 +83,9 @@ class CKEditor5Plugin extends phplistPlugin
         $height = getConfig('ckeditor5_height') ?? 450;
         $licenseKey = getConfig('ckeditor5_license_key');
         $licenseKeyScript = "licenseKey: '$licenseKey'";
-        $editorUrl = getConfig('ckeditor5_js_url');
-        $cssUrl = getConfig('ckeditor5_css_url');
-        $contentCss = getConfig('ckeditor5_content_css_url');
+        $editorUrl = $this->pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5.umd.js';
+        $cssUrl = $this->pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5-editor.css';
+        $contentCss = $this->pluginPath . self::CODE_DIR . 'ckeditor5/ckeditor5-content.css';
 
         $htmlSupport = "htmlSupport: {
             disallow: [
@@ -126,7 +103,7 @@ class CKEditor5Plugin extends phplistPlugin
             ],
         }";
 
-        $script = $this->editorScript($fieldName, $width, $height, $licenseKeyScript, $editorUrl, $htmlSupport);
+        $script = $this->editorScript($fieldName, $width, $height, $licenseKeyScript, $htmlSupport);
         $fieldName = htmlspecialchars($fieldName);
         $content = htmlspecialchars($content);
 
@@ -151,7 +128,7 @@ END;
 <textarea id=\"$fieldName\" name=\"$fieldName\">$content</textarea>";
     }
 
-    private function editorScript(string $fieldName, $width, $height, $licenseKeyScript, $editorUrl, $htmlSupport): string
+    private function editorScript(string $fieldName, $width, $height, $licenseKeyScript, $htmlSupport): string
     {
         $pluginUrl = './?pi=CKEditor5Plugin&page=serve_elfinder';
         $script = <<<END
