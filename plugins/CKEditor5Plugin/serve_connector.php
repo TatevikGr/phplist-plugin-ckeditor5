@@ -33,6 +33,8 @@ if (defined('IMAGE_DIR_PER_ADMIN') && IMAGE_DIR_PER_ADMIN) {
 }
 $imagePath = $uploadPath . '/' . getConfig('elfinder_image_directory');
 $filePath = $uploadPath . '/' . getConfig('elfinder_files_directory');
+$thumbnailDirectory = getConfig('elfinder_thumbnail_directory') ?: 'tmb';
+$thumbnailPath = $imagePath . '/' . $thumbnailDirectory;
 
 if (!is_dir($imagePath)) {
     if (!mkdir($imagePath, 0755, true)) {
@@ -42,6 +44,11 @@ if (!is_dir($imagePath)) {
 if (!is_dir($filePath)) {
     if (!mkdir($filePath, 0755, true)) {
         die("Failed to create user directory: $filePath");
+    }
+}
+if (!is_dir($thumbnailPath)) {
+    if (!mkdir($thumbnailPath, 0755, true)) {
+        die("Failed to create user directory: $thumbnailPath");
     }
 }
 if (!is_dir($userDirectory . '/.trash/')) {
@@ -71,6 +78,7 @@ $opts = array(
             'driver'        => 'LocalFileSystem',
             'path'          => $imagePath,
             'URL'           => $publicURL . getConfig('elfinder_image_directory') . '/',
+            'tmbPath'       => $thumbnailDirectory,
             'trashHash'     => 't1_Lw',
             'winHashFix'    => DIRECTORY_SEPARATOR !== '/',
             'uploadDeny'    => array('all'),
