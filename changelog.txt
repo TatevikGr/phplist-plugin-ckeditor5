@@ -1,2 +1,6 @@
 version 1.0.0+20250209
-      Ckeditor  5 wit  elfinder as file manager
+    Ckeditor 5 with elfinder as file manager
+
+version 1.0.1+20260702
+    Do not group tools
+    Fix: js error on console

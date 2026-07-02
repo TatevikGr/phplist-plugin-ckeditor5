@@ -155,8 +155,6 @@ END;
     {
         $pluginUrl = './?pi=CKEditor5Plugin&page=serve_elfinder';
         $script = <<<END
-<script src="$editorUrl"></script>
-<script>
 function MinHeightPlugin(editor) {
   this.editor = editor;
 }
@@ -311,7 +309,6 @@ document.addEventListener("DOMContentLoaded", function () {
             console.error('CKEditor5 initialization failed:', error);
         });
 });
-</script>
 
 END;
         return $script;
