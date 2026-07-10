@@ -33,7 +33,7 @@ if (defined('IMAGE_DIR_PER_ADMIN') && IMAGE_DIR_PER_ADMIN) {
 }
 $imagePath = $uploadPath . '/' . getConfig('elfinder_image_directory');
 $filePath = $uploadPath . '/' . getConfig('elfinder_files_directory');
-$thumbnailDirectory = getConfig('elfinder_thumbnail_directory') ?: 'tmb';
+$thumbnailDirectory = getConfig('elfinder_thumbnail_directory') ?: '.tmb';
 $thumbnailPath = $imagePath . '/' . $thumbnailDirectory;
 
 if (!is_dir($imagePath)) {

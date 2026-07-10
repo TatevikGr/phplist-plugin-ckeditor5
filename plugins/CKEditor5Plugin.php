@@ -73,7 +73,7 @@ class CKEditor5Plugin extends phplistPlugin
                 'category' => 'CKEditor5',
             ),
             'elfinder_thumbnail_directory' => array(
-                'value' => 'tmb',
+                'value' => '.tmb',
                 'description' => 'Name of the thumbnail subdirectory inside the image upload directory',
                 'type' => 'text',
                 'allowempty' => 0,
