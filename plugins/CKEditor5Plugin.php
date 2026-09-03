@@ -146,7 +146,7 @@ const { ClassicEditor,Essentials,Alignment,AutoLink,Autosave,BlockQuote,Bold,Cod
 	FontSize,GeneralHtmlSupport,Heading,Highlight,HorizontalLine,HtmlComment,HtmlEmbed,Indent,IndentBlock,Italic,Link,
 	Paragraph,PlainTableOutput,RemoveFormat,Strikethrough,Subscript,Superscript,Table,TableCaption,TableCellProperties,
 	TableColumnResize,TableLayout,TableProperties,TableToolbar,Underline, SourceEditing,MediaEmbed,PictureEditing,
-	AutoImage,ImageBlock,TextTransformation,TodoList,ImageCaption,ImageInsert,ImageInsertViaUrl,ImageResize,ImageStyle,
+	AutoImage,ImageBlock,TextTransformation,TodoList,ImageCaption,ImageInsert,ImageInsertViaUrl,ImageResize,
 	ImageTextAlternative,ImageToolbar,ImageUpload, LinkImage, ImageInsertUI,ImageInline,List,ListProperties} = CKEDITOR;
 
 MinHeightPlugin.prototype.init = function() {
@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ],
         plugins: [
 		    AutoImage,Autosave,BlockQuote,Bold,Essentials,GeneralHtmlSupport,Heading,HtmlEmbed,ImageBlock,ImageCaption,
-		    ImageInline,ImageInsert,ImageInsertViaUrl,ImageStyle,ImageTextAlternative,ImageToolbar,ImageUpload,Indent,
+		    ImageInline,ImageInsert,ImageInsertViaUrl,ImageTextAlternative,ImageToolbar,ImageUpload,Indent,
 		    IndentBlock,Italic,Link,LinkImage,List,ListProperties,MediaEmbed,Paragraph,PictureEditing,SourceEditing,
 		    Table,TableCaption,TableCellProperties,TableColumnResize,TableProperties,TableToolbar,TextTransformation,
 		    TodoList,Underline
@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", function () {
         $licenseKeyScript,
         $htmlSupport,
         image: {
-            toolbar: ['toggleImageCaption', 'imageTextAlternative', '|', 'imageStyle:inline', 'imageStyle:wrapText', 'imageStyle:breakText']
+            toolbar: ['toggleImageCaption', 'imageTextAlternative']
         },
         table: {
             contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
