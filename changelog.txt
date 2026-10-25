@@ -10,3 +10,11 @@ version 1.0.1+20260702
 
 version 1.0.2+20260710
     Add: configuration option for ckeditor5_elfinder_path
+
+version 1.0.3+20261025
+    Add: extended default toolbar (lists, find & replace, select all, special characters, styles, page break, bookmark, language, show blocks, fullscreen)
+    Add: ckeditor5_toolbar setting to customise the toolbar items
+    Fix: fontFamily, fontSize and heading options were nested in the toolbar config and ignored
+    Fix: on* attributes were not removed (invalid disallow rule)
+    Fix: table header cells (th/thead) were lost when loading tables written by CKEditor 4
+    Fix: <script> content was kept as text

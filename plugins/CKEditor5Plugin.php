@@ -4,6 +4,12 @@ class CKEditor5Plugin extends phplistPlugin
 {
     const VERSION_FILE = 'version.txt';
     const CODE_DIR = '/CKEditor5Plugin/';
+    const DEFAULT_TOOLBAR = 'sourceEditing, undo, redo, findAndReplace, selectAll, |, heading, style, |, '
+        . 'fontSize, fontFamily, fontColor, fontBackgroundColor, |, '
+        . 'bold, italic, underline, strikethrough, subscript, superscript, code, removeFormat, |, '
+        . 'bulletedList, numberedList, todoList, outdent, indent, alignment, |, '
+        . 'link, bookmark, insertImage, insertTable, insertTableLayout, mediaEmbed, horizontalLine, pageBreak, '
+        . 'specialCharacters, |, highlight, blockQuote, htmlEmbed, textPartLanguage, showBlocks, fullscreen';
 
     /*
      *  Inherited variables
@@ -51,6 +57,14 @@ class CKEditor5Plugin extends phplistPlugin
                 'max' => 800,
                 'category' => 'CKEditor5',
             ],
+            'ckeditor5_toolbar' => array(
+                'value' => self::DEFAULT_TOOLBAR,
+                'description' => 'Toolbar items, comma separated. Use | for a separator and - for a line break. '
+                    . 'An unknown item name makes the editor fall back to the default toolbar.',
+                'type' => 'textarea',
+                'allowempty' => 0,
+                'category' => 'CKEditor5',
+            ),
             'ckeditor5_elfinder_path' => array(
                 'value' => $elPath,
                 'description' => 'path to elFinder',
@@ -97,7 +111,7 @@ class CKEditor5Plugin extends phplistPlugin
         $htmlSupport = "htmlSupport: {
             disallow: [
                 { name: 'script' },
-                { name: /.*/, attributes: { key: /^on.*/ } },
+                { name: /.*/, attributes: /^on.*/ },
                 { name: 'iframe' }
             ],
             allow: [
@@ -110,11 +124,20 @@ class CKEditor5Plugin extends phplistPlugin
             ],
         }";
 
-        $script = $this->editorScript($fieldName, $width, $height, $licenseKeyScript, $htmlSupport);
+        $script = $this->editorScript($fieldName, $width, $height, $licenseKeyScript, $htmlSupport, $this->parseToolbar((string) getConfig('ckeditor5_toolbar')));
         $fieldName = htmlspecialchars($fieldName);
         $content = htmlspecialchars($content);
 
         return $this->textArea($fieldName, $content, $cssUrl, $contentCss) . $this->scriptForSyncLoad($editorUrl, $script);
+    }
+
+    private function parseToolbar(string $list): array
+    {
+        $items = array_map('trim', preg_split('/[,\r\n]+/', $list));
+
+        return array_values(array_filter($items, function ($item) {
+            return preg_match('/^([A-Za-z][A-Za-z0-9:]*|\||-)$/', $item) === 1;
+        }));
     }
 
     private function scriptForSyncLoad(string $editorUrl, $ckScript): string
@@ -135,8 +158,10 @@ END;
 <textarea id=\"$fieldName\" name=\"$fieldName\">$content</textarea>";
     }
 
-    private function editorScript(string $fieldName, $width, $height, $licenseKeyScript, $htmlSupport): string
+    private function editorScript(string $fieldName, $width, $height, $licenseKeyScript, $htmlSupport, array $toolbarItems): string
     {
+        $toolbarJson = json_encode($toolbarItems ?: $this->parseToolbar(self::DEFAULT_TOOLBAR));
+        $defaultToolbarJson = json_encode($this->parseToolbar(self::DEFAULT_TOOLBAR));
         $pluginUrl = './?pi=CKEditor5Plugin&page=serve_elfinder';
         $script = <<<END
 function MinHeightPlugin(editor) {
@@ -147,7 +172,9 @@ const { ClassicEditor,Essentials,Alignment,AutoLink,Autosave,BlockQuote,Bold,Cod
 	Paragraph,PlainTableOutput,RemoveFormat,Strikethrough,Subscript,Superscript,Table,TableCaption,TableCellProperties,
 	TableColumnResize,TableLayout,TableProperties,TableToolbar,Underline, SourceEditing,MediaEmbed,PictureEditing,
 	AutoImage,ImageBlock,TextTransformation,TodoList,ImageCaption,ImageInsert,ImageInsertViaUrl,ImageResize,ImageStyle,
-	ImageTextAlternative,ImageToolbar,ImageUpload, LinkImage, ImageInsertUI,ImageInline,List,ListProperties} = CKEDITOR;
+	ImageTextAlternative,ImageToolbar,ImageUpload, LinkImage, ImageInsertUI,ImageInline,List,ListProperties,
+	FindAndReplace,SelectAll,SpecialCharacters,SpecialCharactersEssentials,PasteFromOffice,ShowBlocks,Style,PageBreak,
+	Fullscreen,TextPartLanguage,Bookmark} = CKEDITOR;
 
 MinHeightPlugin.prototype.init = function() {
   this.editor.ui.view.editable.extendTemplate({
@@ -159,23 +186,46 @@ MinHeightPlugin.prototype.init = function() {
   });
 };
 
-document.addEventListener("DOMContentLoaded", function () {
-    ClassicEditor.create(document.querySelector('textarea#$fieldName'), {
-        extraPlugins: [ MinHeightPlugin,Essentials,Alignment,AutoLink,Autosave,BlockQuote,Bold,Code,
-            FontBackgroundColor,FontColor,FontFamily,FontSize,GeneralHtmlSupport,Heading,Highlight,HorizontalLine,
-            HtmlComment,HtmlEmbed,Indent,IndentBlock,Italic,Link,Paragraph,PlainTableOutput,RemoveFormat,Strikethrough,
-            Subscript,Superscript,Table,TableCaption,TableCellProperties,TableColumnResize,TableLayout,TableProperties,
-            TableToolbar,Underline, SourceEditing,ImageInsert,ImageInsertUI, ImageInline,List,ListProperties,MediaEmbed,
-            PictureEditing,TextTransformation,TodoList,
+// Pre-filters the HTML loaded into the editor (initial data and setData):
+// - <script> elements are removed together with their content (the model would otherwise keep the code as text)
+// - tables with header cells are marked as content tables; bare tables, as written by CKEditor 4, are otherwise
+//   loaded as layout tables, which cannot hold header cells
+function LegacyHtmlFilterPlugin(editor) {
+  this.editor = editor;
+}
+LegacyHtmlFilterPlugin.prototype.init = function() {
+  const processor = this.editor.data.processor;
+  const toView = processor.toView.bind(processor);
+  processor.toView = function(html) {
+    if (!/<(script|th|thead)[\\s>]/i.test(html)) {
+      return toView(html);
+    }
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script').forEach(function (el) { el.remove(); });
+    doc.querySelectorAll('table').forEach(function (table) {
+      if (table.querySelector('th, thead') && !table.closest('figure.table')) {
+        table.classList.add('content-table');
+      }
+    });
+    return toView(doc.head.innerHTML + doc.body.innerHTML);
+  };
+};
 
+const toolbarItems = $toolbarJson;
+const defaultToolbarItems = $defaultToolbarJson;
+
+function editorConfig(items) {
+    return {
+        plugins: [ MinHeightPlugin,LegacyHtmlFilterPlugin,Essentials,Alignment,AutoLink,AutoImage,Autosave,BlockQuote,Bold,Code,
+            FontBackgroundColor,FontColor,FontFamily,FontSize,GeneralHtmlSupport,Heading,Highlight,HorizontalLine,
+            HtmlComment,HtmlEmbed,ImageBlock,ImageCaption,ImageInline,ImageInsert,ImageInsertUI,ImageInsertViaUrl,
+            ImageStyle,ImageTextAlternative,ImageToolbar,ImageUpload,Indent,IndentBlock,Italic,Link,LinkImage,List,
+            ListProperties,MediaEmbed,Paragraph,PictureEditing,PlainTableOutput,RemoveFormat,SourceEditing,
+            Strikethrough,Subscript,Superscript,Table,TableCaption,TableCellProperties,TableColumnResize,TableLayout,
+            TableProperties,TableToolbar,TextTransformation,TodoList,Underline,
+            FindAndReplace,SelectAll,SpecialCharacters,SpecialCharactersEssentials,PasteFromOffice,ShowBlocks,Style,
+            PageBreak,Fullscreen,TextPartLanguage,Bookmark
         ],
-        plugins: [
-		    AutoImage,Autosave,BlockQuote,Bold,Essentials,GeneralHtmlSupport,Heading,HtmlEmbed,ImageBlock,ImageCaption,
-		    ImageInline,ImageInsert,ImageInsertViaUrl,ImageStyle,ImageTextAlternative,ImageToolbar,ImageUpload,Indent,
-		    IndentBlock,Italic,Link,LinkImage,List,ListProperties,MediaEmbed,Paragraph,PictureEditing,SourceEditing,
-		    Table,TableCaption,TableCellProperties,TableColumnResize,TableProperties,TableToolbar,TextTransformation,
-		    TodoList,Underline
-	    ],
         $licenseKeyScript,
         $htmlSupport,
         image: {
@@ -185,67 +235,56 @@ document.addEventListener("DOMContentLoaded", function () {
             contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
         },
         toolbar: {
-		    items: [
-                'insertImage','sourceEditing','undo','redo','|',
-                'heading','|',
-                'fontSize','fontFamily','fontColor','fontBackgroundColor','|',
-                'bold','italic','underline','strikethrough','subscript','superscript','code','removeFormat','|',
-                'horizontalLine','link','insertTable','insertTableLayout','highlight','blockQuote','htmlEmbed','|',
-                'alignment','|',
-                'outdent','indent'
-            ],
-            fontFamily: { supportAllValues: true },
-            fontSize: {
-                options: [10, 12, 14, 'default', 18, 20, 22],
-                supportAllValues: true
-            },
-            heading: {
-                options: [
-                    {
-                        model: 'paragraph',
-                        title: 'Paragraph',
-                        class: 'ck-heading_paragraph'
-                    },
-                    {
-                        model: 'heading1',
-                        view: 'h1',
-                        title: 'Heading 1',
-                        class: 'ck-heading_heading1'
-                    },
-                    {
-                        model: 'heading2',
-                        view: 'h2',
-                        title: 'Heading 2',
-                        class: 'ck-heading_heading2'
-                    },
-                    {
-                        model: 'heading3',
-                        view: 'h3',
-                        title: 'Heading 3',
-                        class: 'ck-heading_heading3'
-                    },
-                    {
-                        model: 'heading4',
-                        view: 'h4',
-                        title: 'Heading 4',
-                        class: 'ck-heading_heading4'
-                    },
-                    {
-                        model: 'heading5',
-                        view: 'h5',
-                        title: 'Heading 5',
-                        class: 'ck-heading_heading5'
-                    },
-                    {
-                        model: 'heading6',
-                        view: 'h6',
-                        title: 'Heading 6',
-                        class: 'ck-heading_heading6'
-                    }
-                ]
-            },
+            items: items,
             shouldNotGroupWhenFull: true
         },
+        fontFamily: { supportAllValues: true },
+        fontSize: {
+            options: [10, 12, 14, 'default', 18, 20, 22],
+            supportAllValues: true
+        },
+        heading: {
+            options: [
+                { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+                { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+                { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+                { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' },
+                { model: 'heading4', view: 'h4', title: 'Heading 4', class: 'ck-heading_heading4' },
+                { model: 'heading5', view: 'h5', title: 'Heading 5', class: 'ck-heading_heading5' },
+                { model: 'heading6', view: 'h6', title: 'Heading 6', class: 'ck-heading_heading6' }
+            ]
+        },
+        style: {
+            definitions: [
+                { name: 'Article category', element: 'h3', classes: [ 'category' ] },
+                { name: 'Info box', element: 'p', classes: [ 'info-box' ] },
+                { name: 'Side quote', element: 'blockquote', classes: [ 'side-quote' ] },
+                { name: 'Marker', element: 'span', classes: [ 'marker' ] },
+                { name: 'Spoiler', element: 'span', classes: [ 'spoiler' ] }
+            ]
+        },
+        language: {
+            textPartLanguage: [
+                { title: 'Arabic', languageCode: 'ar' },
+                { title: 'English', languageCode: 'en' },
+                { title: 'French', languageCode: 'fr' },
+                { title: 'German', languageCode: 'de' },
+                { title: 'Hebrew', languageCode: 'he' },
+                { title: 'Spanish', languageCode: 'es' }
+            ]
+        }
+    };
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    const element = document.querySelector('textarea#$fieldName');
+
+    // an unknown item name in the configured toolbar makes creation fail, so retry with the default toolbar
+    ClassicEditor.create(element, editorConfig(toolbarItems))
+        .catch(error => {
+            console.error('CKEditor5 initialization failed, using the default toolbar:', error);
+
+            return ClassicEditor.create(element, editorConfig(defaultToolbarItems));
         })
         .then(editor => {
             editor.ui.view.toolbar.element.addEventListener("click", (event) => {
