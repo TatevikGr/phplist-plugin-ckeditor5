@@ -27,12 +27,12 @@ $userDirectory = $uploadPath;
 $publicURL = $GLOBALS['admin_scheme'] . '://' . getConfig('website') . "/$uploadDir/";
 
 if (defined('IMAGE_DIR_PER_ADMIN') && IMAGE_DIR_PER_ADMIN) {
-    $userId = $_SESSION['logindetails']['id'];
+    $userId = (int)$_SESSION['logindetails']['id'];
     $userDirectory = $uploadPath . $userId . '/';
-    $publicURL .= $userId;
+    $publicURL .= $userId . '/';
 }
-$imagePath = $uploadPath . '/' . getConfig('elfinder_image_directory');
-$filePath = $uploadPath . '/' . getConfig('elfinder_files_directory');
+$imagePath = rtrim($userDirectory, '/') . '/' . getConfig('elfinder_image_directory');
+$filePath = rtrim($userDirectory, '/') . '/' . getConfig('elfinder_files_directory');
 $thumbnailDirectory = getConfig('elfinder_thumbnail_directory') ?: '.tmb';
 $thumbnailPath = $imagePath . '/' . $thumbnailDirectory;
 
